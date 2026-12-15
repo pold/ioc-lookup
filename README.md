@@ -50,7 +50,7 @@ Where the numbers come from:
 - vt-cli + a VirusTotal API key (recommended)
 
 ```bash
-pip install playwright playwright-stealth
+pip install playwright playwright-stealth truststore
 playwright install chromium
 
 brew install virustotal-cli        # or build from github.com/virustotal/vt-cli

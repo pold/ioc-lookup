@@ -16,6 +16,7 @@ import json
 import os
 import re
 import shutil
+import ssl
 import subprocess
 import sys
 import urllib.parse
@@ -38,6 +39,15 @@ except ImportError:
     except ImportError:
         stealth_async = None
 HAS_STEALTH = stealth_async is not None
+
+# Verify TLS against the OS trust store (macOS Keychain / Windows cert store) so
+# corporate TLS-inspection CAs (e.g. Cloudflare WARP Gateway) are trusted.
+# Falls back to OpenSSL's bundle, which still honors SSL_CERT_FILE.
+try:
+    import truststore
+    SSL_CONTEXT = truststore.SSLContext(ssl.PROTOCOL_TLS_CLIENT)
+except ImportError:
+    SSL_CONTEXT = ssl.create_default_context()
 
 
 # ── site config ──────────────────────────────────────────────────────────────
@@ -149,7 +159,7 @@ def fetch_abuseipdb(ip: str, api_key: str) -> dict | None:
             f'{ABUSEIPDB_API}?ipAddress={ip}&maxAgeInDays=90&verbose',
             headers={'Key': api_key, 'Accept': 'application/json'},
         )
-        with urllib.request.urlopen(req, timeout=10) as r:
+        with urllib.request.urlopen(req, timeout=10, context=SSL_CONTEXT) as r:
             return json.loads(r.read())
     except Exception as exc:
         print(f'  [WARN]  AbuseIPDB API error: {exc}', file=sys.stderr)
